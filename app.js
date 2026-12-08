@@ -1059,6 +1059,18 @@ function sortBySeasonWins(players){if(!isAdmin())return [...players];const wins=
 function registeredMemberProfiles(){
   return isAdmin()?(T20Cloud.adminProfiles||[]).filter(profile=>profile.nickname?.trim()):[];
 }
+function tournamentMemberChoices(){
+  const season=setupSeason(),unique=new Map();
+  for(const profile of registeredMemberProfiles()){
+    const name=profile.nickname.trim(),profileId=profile.id||'',playerId=profilePlayerId(profileId);
+    unique.set(playerId||`name:${normalizedPlayerName(name)}`,{name,profileId,playerId})
+  }
+  for(const storedName of seasonMembers(season)){
+    const profileId=season?.memberProfileIds?.[storedName]||'',playerId=mappedPlayerValue(season?.memberPlayerIds,storedName)||profilePlayerId(profileId),name=currentMemberNickname(profileId,storedName).trim();
+    if(name)unique.set(playerId||`name:${normalizedPlayerName(name)}`,{name,profileId,playerId})
+  }
+  return [...unique.values()]
+}
 function setupSeason(){
   const assigned=assignedSeasonForTournament(state);if(assigned)return assigned;
   const competition=normalizedCompetition(state.activeCompetition),active=(seasonStore.seasons||[]).filter(season=>!season.archived),selected=selectedSeason();
@@ -1077,9 +1089,8 @@ function renderRegisteredPlayerChoices(){
   let box=$('#registeredPlayerChoices');
   if(!box){box=document.createElement('div');box.id='registeredPlayerChoices';form.insertAdjacentElement('afterend',box)}
   if(!isAdmin()){box.innerHTML='';box.classList.add('hidden');return}
-  const season=setupSeason(),enteredIds=new Set(state.players.map(player=>playerIdFor(state,player))),enteredNames=new Set(state.players.map(normalizedPlayerName)),choices=new Map();
-  seasonMembers(season).forEach(storedName=>{const profileId=season?.memberProfileIds?.[storedName]||'',playerId=mappedPlayerValue(season?.memberPlayerIds,storedName)||profilePlayerId(profileId),name=currentMemberNickname(profileId,storedName).trim();if(name&&competitionCompatible(playerId,state.activeCompetition))choices.set(playerId||`name:${normalizedPlayerName(name)}`,{name,profileId,playerId})});
-  const members=[...choices.values()].filter(member=>!(member.playerId&&enteredIds.has(member.playerId))&&!enteredNames.has(normalizedPlayerName(member.name))).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  const enteredIds=new Set(state.players.map(player=>playerIdFor(state,player))),enteredNames=new Set(state.players.map(normalizedPlayerName));
+  const members=tournamentMemberChoices().filter(member=>!(member.playerId&&enteredIds.has(member.playerId))&&!enteredNames.has(normalizedPlayerName(member.name))).sort((a,b)=>a.name.localeCompare(b.name,'de'));
   box.className=`registered-player-choices ${members.length?'':'hidden'}`;
   box.innerHTML=members.length?`<div class="registered-player-title"><strong>Gespeicherte Mitglieder</strong><small>Zum Hinzufügen anklicken</small></div><div class="registered-player-grid">${members.map(member=>{const photo=member.profileId?T20Cloud.adminProfileAvatars?.[member.profileId]||memberAvatarUrl(member.profileId):'',avatar=photo?`<img src="${esc(photo)}" alt="">`:esc(member.name.charAt(0).toUpperCase());return `<button type="button" class="registered-player" data-add-profile="${esc(member.name)}" data-profile-id="${esc(member.profileId||'')}" data-player-id="${esc(member.playerId||'')}"><span class="profile-avatar">${avatar}</span><span>${esc(member.name)}</span><b>+</b></button>`}).join('')}</div>`:'';
 }
@@ -1500,10 +1511,9 @@ function saveSeasonMembers(season,names){
   season.players=[...new Set([...(season.tournaments||[]).flatMap(t=>t.players||[]),...season.members])].sort((a,b)=>a.localeCompare(b,'de'));saveSeason(season)
 }
 function renderMemberSuggestions(){
-  const list=$('#memberSuggestions'),season=setupSeason();if(!list)return;const empty='<option value="">Mitglied auswählen …</option>';if(!T20Cloud.user){list.innerHTML=empty;return}
-  const enteredIds=new Set(state.players.map(name=>playerIdFor(state,name))),enteredNames=new Set(state.players.map(normalizedPlayerName)),unique=new Map();
-  for(const storedName of seasonMembers(season)){const profileId=season?.memberProfileIds?.[storedName]||'',playerId=mappedPlayerValue(season?.memberPlayerIds,storedName)||profilePlayerId(profileId),name=currentMemberNickname(profileId,storedName);if(name&&competitionCompatible(playerId,state.activeCompetition))unique.set(playerId||`name:${normalizedPlayerName(name)}`,{name,profileId,playerId})}
-  const choices=[...unique.values()].filter(item=>!(item.playerId&&enteredIds.has(item.playerId))&&!enteredNames.has(normalizedPlayerName(item.name))).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  const list=$('#memberSuggestions');if(!list)return;const empty='<option value="">Mitglied auswählen …</option>';if(!T20Cloud.user){list.innerHTML=empty;return}
+  const enteredIds=new Set(state.players.map(name=>playerIdFor(state,name))),enteredNames=new Set(state.players.map(normalizedPlayerName));
+  const choices=tournamentMemberChoices().filter(item=>!(item.playerId&&enteredIds.has(item.playerId))&&!enteredNames.has(normalizedPlayerName(item.name))).sort((a,b)=>a.name.localeCompare(b.name,'de'));
   list.innerHTML=empty+choices.map(item=>`<option value="${esc(item.name)}" data-profile-id="${esc(item.profileId)}" data-player-id="${esc(item.playerId)}">${esc(item.name)}</option>`).join('')
 }
 function addSeasonMember(name,season=selectedSeason()){if(!canManageClubData()||!season||!name.trim())return;const members=seasonMembers(season);if(members.some(p=>p.toLowerCase()===name.trim().toLowerCase())){appAlert('Dieses Mitglied ist bereits eingetragen.');return}saveSeasonMembers(season,[...members,name.trim()]);renderMemberSuggestions()}
