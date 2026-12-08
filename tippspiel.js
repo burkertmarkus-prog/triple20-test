@@ -60,6 +60,18 @@
       ['Platz','Name','Spiele','Bonus','Exakt','Gesamt'].forEach(x=>add(header,'th',x));
       for(const row of ranking){const tr=add(body,'tr');['place','nickname','match_points','bonus_points','exact_hits','total'].forEach(k=>add(tr,'td',row[k]));}
     }
+    add(content,'h3','Spielübersicht');
+    const overview=add(content,'div');overview.className='t20-tip-overview';
+    const table=add(overview,'table'), header=add(add(table,'thead'),'tr'), body=add(table,'tbody');
+    ['Session / Tippschluss','Paarung','Dein Tipp','Ergebnis'].forEach(x=>add(header,'th',x));
+    const ownTips=new Map(mine.map(tip=>[tip.match_id,tip]));
+    for(const m of matches){
+      const tr=add(body,'tr'),tip=ownTips.get(m.id);
+      [stamp(m.closes_at)+' Uhr',`${m.player_a} – ${m.player_b}`,tip?`${tip.sets_a}:${tip.sets_b}`:'–',m.score_a===null?'–':`${m.score_a}:${m.score_b}`].forEach(value=>add(tr,'td',value));
+    }
+    if(!matches.length)add(content,'p','Noch keine Paarungen angelegt.');
+    add(content,'p','Fremde Tipps sind erst nach dem jeweiligen Tippschluss in den Spieldetails sichtbar.');
+    add(content,'h3','Tippabgabe');
     const players=[...new Set(matches.filter(m=>m.round_no===1).flatMap(m=>[m.player_a,m.player_b]))].sort((a,b)=>a.localeCompare(b,'de'));
     add(content,'h3','Bonustipps');
     add(content,'p','2 Punkte je richtigem Halbfinalisten, 5 für den Weltmeister. Schluss: '+stamp(event.bonus_closes_at));
