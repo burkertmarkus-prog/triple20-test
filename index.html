@@ -362,7 +362,7 @@
   <script src="stats-station.js?v=20261208-138-isolated-password"></script>
   <script src="dartvision-lab.js?v=20261208-138-isolated-password"></script>
   <script src="app.js?v=20261208-138-isolated-password"></script>
-  <script src="tippspiel.js?v=20261208-tip-3"></script>
+  <script src="tippspiel.js?v=20261208-tip-4"></script>
   <style>
     #t20-tip-dialog { width:min(950px,94vw); max-height:88dvh; overflow:auto; padding:24px; color:CanvasText; background:Canvas; border:1px solid #8795a7; border-radius:12px; }
     #t20-tip-dialog::backdrop { background:#091728b5; }
@@ -372,6 +372,15 @@
     #t20-tip-dialog .t20-tip-overview th { position:sticky; top:0; z-index:1; }
     #t20-tip-dialog .t20-tip-form { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:8px 0; }
     #t20-tip-dialog label { display:grid; gap:4px; max-width:100%; }
+    #t20-tip-dialog .t20-tip-tabs,#t20-tip-dialog .t20-tip-session { display:flex; flex-wrap:wrap; gap:.45rem; align-items:end; margin:.6rem 0; }
+    #t20-tip-dialog .t20-tip-session select { width:auto; }
+    #t20-tip-dialog button.secondary { width:auto; padding:.45rem .7rem; }
+    #t20-tip-dialog [aria-pressed=true] { outline:2px solid #1261e8; }
+    #t20-tip-dialog .t20-tip-row { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(5rem,1fr) minmax(5rem,.7fr); gap:.45rem; align-items:center; padding:.45rem 0; border-top:1px solid #aeb9ca; }
+    #t20-tip-dialog .t20-tip-row select { min-height:0; padding:.25rem; }
+    #t20-tip-dialog .t20-tip-save:not([hidden]) { position:sticky; bottom:0; display:flex; gap:.65rem; justify-content:space-between; align-items:center; padding:.5rem; background:Canvas; border-top:1px solid #8795a7; }
+    #t20-tip-dialog .t20-tip-me { background:#1261e822; font-weight:bold; }
+    @media(max-width:550px){#t20-tip-dialog{padding:12px}#t20-tip-dialog .t20-tip-row{grid-template-columns:1fr 1fr}#t20-tip-dialog .t20-tip-row strong{grid-column:1/-1}}
   </style>
   <script src="pwa.js?v=20261208-138-isolated-password"></script>
 </body>
