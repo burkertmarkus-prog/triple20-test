@@ -52,7 +52,7 @@
       run(client.rpc('t20_tip_standings',{event_key:event.id}))
     ]);
     if(version!==generation||!dialog.open||cloud.user?.id!==uid)return;
-    add(content,'p','Zeiten gelten für Wien. Eigene Tipps sind erst nach Online-Bestätigung gespeichert.');
+    add(content,'p','Wiener Zeit: Der Beginn der Session ist der Tippschluss für alle Spiele dieser Session. Einzelne Anwurfzeiten können abweichen. Eigene Tipps sind erst nach Online-Bestätigung gespeichert.');
     add(content,'h3','Rangliste');
     if(!ranking.length)add(content,'p','Noch keine Tipps.');
     else {
@@ -75,9 +75,11 @@
     add(content,'h3','Spiele');
     if(!matches.length)add(content,'p','Noch keine Paarungen angelegt.');
     const manager=['admin','tournament_manager'].includes(cloud.role);
+    let session='';
     for(const m of matches){
+      if(m.closes_at!==session){session=m.closes_at;add(content,'h4',`Sessionbeginn & Tippschluss: ${stamp(session)} Uhr`);}
       const card=add(content,'details');const tip=mine.find(x=>x.match_id===m.id),closed=Date.now()>=Date.parse(m.closes_at)||m.score_a!==null;
-      add(card,'summary',`${m.player_a} – ${m.player_b} · ${tip?`Tipp ${tip.sets_a}:${tip.sets_b}`:closed?'geschlossen':'Tipp offen'}`);
+      add(card,'summary',`${m.player_a} – ${m.player_b} · ${tip?`Tipp ${tip.sets_a}:${tip.sets_b}`:closed?'geschlossen':'Tipp offen'} · Tippschluss ${stamp(m.closes_at)} Uhr`);
       add(card,'p',`${labels[m.round_no-1]} · bis ${stamp(m.closes_at)} · Sieger ${m.winner_points} / exakt ${m.exact_points} Punkte`);
       if(m.score_a!==null)add(card,'p',`Ergebnis: ${m.score_a}:${m.score_b}`);
       if(!closed){
