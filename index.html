@@ -45,7 +45,7 @@
     "sport": "Darts"
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261208-137-isolated-password">
+  <link rel="stylesheet" href="styles.css?v=20261208-138-isolated-password">
 </head>
 <body>
   <div style="position:fixed;z-index:20000;top:0;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:0 0 10px 10px;background:#c83232;color:#fff;font:900 12px system-ui;letter-spacing:.08em">TESTVERSION · KEINE ECHTEN TURNIERDATEN</div>
@@ -316,7 +316,7 @@
       <div id="groupOptions" class="group-options"><label>Anzahl Gruppen<select id="groupCount"><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>Weiter pro Gruppe<select id="qualifiers"><option selected>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
       <div id="swissOptions" class="group-options hidden"><label>Anzahl Runden<select id="swissRounds"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p class="option-help">Nach jeder abgeschlossenen Runde wird anhand der Tabelle neu gepaart. Gleiche Paarungen werden möglichst vermieden.</p></div>
       <div id="doublesMixOptions" class="group-options hidden"><label>Anzahl Runden<select id="doublesMixRounds"><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label><p class="option-help">Jede Runde werden neue Zweierteams ausgelost. Partnerwiederholungen werden zuerst, Gegnerwiederholungen danach vermieden. Die Rangliste zählt jeden Spieler einzeln.</p></div>
-      <div id="doublesLotteryOptions" class="group-options hidden"><p class="option-help"><b>Feste Teams, drei Spiele:</b> 301 Double Out, 301 Double In/Double Out und Cricket. Triple20 erfasst bei Cricket nur den gewonnenen Leg-Endstand; Marken und Punkte werden am Board gezählt. Die Gegner wechseln, die Partner bleiben zusammen. Ist oben eine Turnierserie gewählt, werden frühere Partner global vermieden. Benötigt werden 4, 8, 12 … Teilnehmende; bei anderen Zahlen wären Einsätze oder Disziplinen ungleich verteilt. Verwende dafür „Doppel-Mix“.</p></div>
+      <div id="doublesLotteryOptions" class="group-options hidden"><p class="option-help"><b>Feste Teams, drei Spiele:</b> 301 Double Out, 301 Double In/Double Out und Cricket. Die Gegner wechseln, die Teams bleiben zusammen. Ist oben eine Turnierserie gewählt, werden frühere Teamkombinationen möglichst vermieden. Bei 6, 10, 14 … Teilnehmenden entstehen automatisch zwei Dreierteams; bei 15 sind es drei Dreierteams und drei Doppel. Dreierteams: Pro Leg spielen zwei Personen; nach jedem Leg wechselt die pausierende Person.</p></div>
       <details id="seedingOptions" class="seeding-options hidden">
         <summary><span><b>Setzliste</b><small>Gesetzte Spieler möglichst weit auseinander platzieren</small></span></summary>
         <div class="seeding-body">
@@ -353,15 +353,15 @@
   <footer><span id="footerAppName">Triple20</span> · Lokal gespeichert · <span>Good darts!</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="test-storage.js?v=20261208-137-isolated-password"></script>
-  <script src="data-schema.js?v=20261208-137-isolated-password"></script>
-  <script src="cloud-partitions.js?v=20261208-137-isolated-password"></script>
-  <script src="app-dialog.js?v=20261208-137-isolated-password"></script>
-  <script src="double-ko.js?v=20261208-137-isolated-password"></script>
-  <script src="tournament-engine.js?v=20261208-137-isolated-password"></script>
-  <script src="stats-station.js?v=20261208-137-isolated-password"></script>
-  <script src="dartvision-lab.js?v=20261208-137-isolated-password"></script>
-  <script src="app.js?v=20261208-137-isolated-password"></script>
-  <script src="pwa.js?v=20261208-137-isolated-password"></script>
+  <script src="test-storage.js?v=20261208-138-isolated-password"></script>
+  <script src="data-schema.js?v=20261208-138-isolated-password"></script>
+  <script src="cloud-partitions.js?v=20261208-138-isolated-password"></script>
+  <script src="app-dialog.js?v=20261208-138-isolated-password"></script>
+  <script src="double-ko.js?v=20261208-138-isolated-password"></script>
+  <script src="tournament-engine.js?v=20261208-138-isolated-password"></script>
+  <script src="stats-station.js?v=20261208-138-isolated-password"></script>
+  <script src="dartvision-lab.js?v=20261208-138-isolated-password"></script>
+  <script src="app.js?v=20261208-138-isolated-password"></script>
+  <script src="pwa.js?v=20261208-138-isolated-password"></script>
 </body>
 </html>

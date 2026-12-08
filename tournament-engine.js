@@ -41,13 +41,14 @@ function doublesLotteryPartnerHistory(seasonId){
   for(const tournament of season?.tournaments||[]){
     if(tournament.planned||(tournament.mode||tournament.settings?.mode)!=='doubleslottery')continue;
     const seen=new Set();
-    for(const match of tournament.matches||[])for(const team of [matchSidePlayers(match,'a'),matchSidePlayers(match,'b')])if(team.length===2)seen.add(doublesLotteryHistoryKey(team[0],team[1],tournament.playerIds||{},tournament.playerProfileIds||{}));
+    for(const match of tournament.matches||[])for(const team of [matchSidePlayers(match,'a'),matchSidePlayers(match,'b')])for(let left=0;left<team.length;left++)for(let right=left+1;right<team.length;right++)seen.add(doublesLotteryHistoryKey(team[left],team[right],tournament.playerIds||{},tournament.playerProfileIds||{}));
     seen.forEach(key=>counts.set(key,(counts.get(key)||0)+1));
   }
   return counts;
 }
-function doublesLotteryEligibility(count){if(count<4)return{valid:false,reason:'Für die Doppel-Lotterie werden mindestens vier Personen benötigt.'};if(count%4!==0)return{valid:false,reason:`Mit ${count} Personen können feste Doppel in drei unterschiedlichen Disziplinen nicht gleich oft spielen. Verwende 4, 8, 12, 16 … Personen oder den Modus „Doppel-Mix“.`};return{valid:true,reason:''}}
-function doublesLotteryDrawMetrics(teams,history,pairKey){return teams.reduce((metrics,team)=>{const previous=history.get(pairKey(team))||0;if(previous){metrics.repeats++;metrics.score+=previous}return metrics},{repeats:0,score:0})}
+function doublesLotteryEligibility(count){if(count<4)return{valid:false,reason:'Für die Doppel-Lotterie werden mindestens vier Personen benötigt.'};if(count%2&&count!==15)return{valid:false,reason:`Mit ${count} Personen kann keine vollständige Teamrunde gebildet werden. Benötigt wird eine gerade Teilnehmerzahl oder genau 15 Personen.`};return{valid:true,reason:''}}
+function doublesLotteryTeamSizes(count){return count===15?[3,3,3,2,2,2]:count%4===0?Array(count/2).fill(2):[3,3,...Array((count-6)/2).fill(2)]}
+function doublesLotteryDrawMetrics(teams,history,pairKey){return teams.reduce((metrics,team)=>{for(let left=0;left<team.length;left++)for(let right=left+1;right<team.length;right++){const previous=history.get(pairKey(team[left],team[right]))||0;if(previous){metrics.repeats++;metrics.score+=previous}}return metrics},{repeats:0,score:0})}
 function betterDoublesLotteryDraw(left,right){return !right||left.repeats<right.repeats||(left.repeats===right.repeats&&left.score<right.score)}
 function improveDoublesLotteryTeams(teams,history,pairKey){
   const metrics=items=>doublesLotteryDrawMetrics(items,history,pairKey),next=teams.map(team=>[...team]);let changed=true;
@@ -56,22 +57,35 @@ function improveDoublesLotteryTeams(teams,history,pairKey){
 }
 function drawDoublesLotteryTeams(players,history=new Map()){
   const eligibility=doublesLotteryEligibility(players.length);if(!eligibility.valid)return{teams:[],repeats:0,score:0,error:eligibility.reason};
-  const pairKey=team=>doublesLotteryHistoryKey(team[0],team[1],state.playerIds||{},state.playerProfileIds||{}),names=shuffle(players);
+  const pairKey=(a,b)=>doublesLotteryHistoryKey(a,b,state.playerIds||{},state.playerProfileIds||{}),names=shuffle(players),sizes=doublesLotteryTeamSizes(names.length);
+  if(sizes.some(size=>size===3)){
+    let best=null;const attempts=Math.min(8000,Math.max(2400,names.length*320));
+    for(let attempt=0;attempt<attempts;attempt++){
+      const order=shuffle(names),teams=[];let offset=0;
+      for(const size of sizes){teams.push(order.slice(offset,offset+size));offset+=size}
+      let changed=true;
+      while(changed){changed=false;for(let left=0;left<teams.length&&!changed;left++)for(let right=left+1;right<teams.length&&!changed;right++)for(let a=0;a<teams[left].length&&!changed;a++)for(let b=0;b<teams[right].length&&!changed;b++){
+        const candidate=teams.map(team=>[...team]),current=doublesLotteryDrawMetrics(teams,history,pairKey);[candidate[left][a],candidate[right][b]]=[candidate[right][b],candidate[left][a]];const next=doublesLotteryDrawMetrics(candidate,history,pairKey);if(betterDoublesLotteryDraw(next,current)){teams.splice(0,teams.length,...candidate);changed=true}
+      }}
+      const metrics=doublesLotteryDrawMetrics(teams,history,pairKey),candidate={teams:teams.map(team=>[...team]),...metrics};if(betterDoublesLotteryDraw(candidate,best))best=candidate;if(!candidate.repeats)break;
+    }
+    return best;
+  }
   if(names.length<=16){
     const memo=new Map(),solve=list=>{
       if(!list.length)return{teams:[],repeats:0,score:0};
       const key=[...list].sort().join('\u0000');if(memo.has(key))return memo.get(key);
       const first=list[0],rest=list.slice(1),candidates=[];
-      for(let index=0;index<rest.length;index++){const partner=rest[index],previous=history.get(pairKey([first,partner]))||0,tail=solve(rest.filter((_,i)=>i!==index));candidates.push({teams:[[first,partner],...tail.teams],repeats:Number(previous>0)+tail.repeats,score:previous+tail.score})}
+      for(let index=0;index<rest.length;index++){const partner=rest[index],previous=history.get(pairKey(first,partner))||0,tail=solve(rest.filter((_,i)=>i!==index));candidates.push({teams:[[first,partner],...tail.teams],repeats:Number(previous>0)+tail.repeats,score:previous+tail.score})}
       const ordered=candidates.sort((a,b)=>a.repeats-b.repeats||a.score-b.score),best=shuffle(ordered.filter(candidate=>candidate.repeats===ordered[0].repeats&&candidate.score===ordered[0].score))[0];memo.set(key,best);return best;
     };
     return solve(names);
   }
   let best=null;const attempts=Math.min(16,Math.max(6,names.length/2));
   for(let attempt=0;attempt<attempts;attempt++){
-    const order=shuffle(names),graph=order.map((player,index)=>order.map((partner,other)=>({partner,other})).filter(item=>item.other!==index&&!(history.get(pairKey([player,item.partner]))||0)).map(item=>item.other)),matching=maximumCardinalityMatching(graph),used=new Set(),teams=[];
+    const order=shuffle(names),graph=order.map((player,index)=>order.map((partner,other)=>({partner,other})).filter(item=>item.other!==index&&!(history.get(pairKey(player,item.partner))||0)).map(item=>item.other)),matching=maximumCardinalityMatching(graph),used=new Set(),teams=[];
     for(let index=0;index<order.length;index++){const partner=matching[index];if(partner!==-1&&!used.has(index)&&!used.has(partner)){used.add(index);used.add(partner);teams.push([order[index],order[partner]])}}
-    const unmatched=order.filter((_,index)=>!used.has(index));while(unmatched.length>1){const player=unmatched.shift(),choice=unmatched.map((partner,index)=>({index,previous:history.get(pairKey([player,partner]))||0})).sort((a,b)=>a.previous-b.previous||a.index-b.index)[0];teams.push([player,unmatched.splice(choice?.index??0,1)[0]])}
+    const unmatched=order.filter((_,index)=>!used.has(index));while(unmatched.length>1){const player=unmatched.shift(),choice=unmatched.map((partner,index)=>({index,previous:history.get(pairKey(player,partner))||0})).sort((a,b)=>a.previous-b.previous||a.index-b.index)[0];teams.push([player,unmatched.splice(choice?.index??0,1)[0]])}
     const improved=improveDoublesLotteryTeams(teams,history,pairKey),metrics=doublesLotteryDrawMetrics(improved,history,pairKey),candidate={teams:improved,...metrics};if(betterDoublesLotteryDraw(candidate,best))best=candidate;if(!candidate.repeats)break;
   }
   return best;
@@ -157,7 +171,7 @@ function makeMatches(){
   return arr.map(match=>attachMatchPlayerIds(match));
 }
 
-const api={addPairs,matchSidePlayers,matchPlayerSide,doublesMixPairKey,doublesMixHistory,doublesMixRound,doublesLotteryPlayerKey,doublesLotteryHistoryKey,doublesLotteryPartnerHistory,doublesLotteryEligibility,doublesLotteryDrawMetrics,betterDoublesLotteryDraw,improveDoublesLotteryTeams,drawDoublesLotteryTeams,doublesLotteryMatches,hasPlayed,withdrawnPlayers,activeTournamentPlayers,activeSwissPlayers,seasonSeededPlayers,maximumCardinalityMatching,swissPairingMetrics,improveSwissPairings,largeSwissPairings,swissPairings,swissRound,makeMatches};
+const api={addPairs,matchSidePlayers,matchPlayerSide,doublesMixPairKey,doublesMixHistory,doublesMixRound,doublesLotteryPlayerKey,doublesLotteryHistoryKey,doublesLotteryPartnerHistory,doublesLotteryEligibility,doublesLotteryTeamSizes,doublesLotteryDrawMetrics,betterDoublesLotteryDraw,improveDoublesLotteryTeams,drawDoublesLotteryTeams,doublesLotteryMatches,hasPlayed,withdrawnPlayers,activeTournamentPlayers,activeSwissPlayers,seasonSeededPlayers,maximumCardinalityMatching,swissPairingMetrics,improveSwissPairings,largeSwissPairings,swissPairings,swissRound,makeMatches};
 Object.assign(global,api);
 global.T20TournamentEngine=Object.freeze({...api,DOUBLES_LOTTERY_GAMES});
 })(window);
